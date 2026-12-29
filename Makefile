@@ -11,8 +11,13 @@ TARGET_DIR := target/$(if $(TARGET),$(TARGET)/)release
 PROGRAM := $(TARGET_DIR)/$(BASENAME)$(EXE)
 CARGO_TARGET := $(if $(TARGET),--target $(TARGET))
 
+# Package names use Go's OS and architecture names, as golang-program's do.
+TRIPLE := $(or $(TARGET),$(shell rustc -vV | sed -n 's/^host: //p'))
+PKG_ARCH := $(patsubst x86_64,amd64,$(patsubst aarch64,arm64,$(firstword $(subst -, ,$(TRIPLE)))))
+PKG_OS := $(if $(findstring windows,$(TRIPLE)),windows,$(if $(findstring darwin,$(TRIPLE)),darwin,$(if $(findstring linux,$(TRIPLE)),linux,unknown)))
+
 DIST := dist
-PACKAGE ?= $(DIST)/$(BASENAME).zip
+PACKAGE ?= $(DIST)/$(BASENAME)-$(PKG_OS)-$(PKG_ARCH).zip
 IMAGE ?= $(BASENAME)
 DOCKER ?= docker
 RUST_VERSION ?= $(shell rustc --version | awk '{print $$2}')
